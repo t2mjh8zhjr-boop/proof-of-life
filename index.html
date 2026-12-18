@@ -84,7 +84,32 @@
   .nav-links a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14.5px;padding:10px 13px;border-radius:10px;transition:color .15s,background .15s}
   .nav-links a:hover{color:var(--ink);background:var(--glass2)}
   .nav-links a.active{color:var(--emerald);background:rgba(43,255,136,.10)}
-  .nav-cta{margin-left:6px}
+  .nav-cta{margin-left:6px;white-space:nowrap;flex:0 0 auto}
+  .live-toggle{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:44px;padding:0 13px;
+    border-radius:99px;border:1px solid rgba(43,255,136,.5);background:rgba(43,255,136,.08);color:var(--emerald);
+    font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;white-space:nowrap;transition:all .15s}
+  .live-toggle:hover{border-color:rgba(43,255,136,.8);background:rgba(43,255,136,.14)}
+  .live-toggle .live-dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);
+    box-shadow:0 0 10px var(--emerald);animation:blink 1.6s infinite;flex:0 0 auto}
+  .live-toggle .live-age{color:var(--muted);font-weight:500;letter-spacing:.03em}
+  .live-toggle .live-icon{font-size:10px;line-height:1}
+  .live-toggle.paused{color:var(--amber);border-color:rgba(255,176,46,.6);background:rgba(255,176,46,.08)}
+  .live-toggle.paused .live-dot{background:var(--amber);box-shadow:0 0 10px var(--amber);animation:none}
+  .live-toggle.stale{color:var(--amber);border-color:rgba(255,176,46,.6);background:rgba(255,176,46,.08)}
+  .live-toggle.stale .live-dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+  .live-toggle.offline{color:#ffb9c0;border-color:rgba(255,59,78,.6);background:rgba(255,59,78,.08)}
+  .live-toggle.offline .live-dot{background:var(--red);box-shadow:0 0 10px var(--red);animation:none}
+  @media (max-width:560px){
+    .live-toggle{padding:0 11px;gap:7px}
+    .logo{font-size:0;gap:0} /* mark only — room for LIVE + updated-age */
+    .nav .wrap{gap:10px}
+  }
+  @keyframes flashUp{0%{background:rgba(43,255,136,.22);box-shadow:inset 0 0 0 1px rgba(43,255,136,.65)}100%{background:transparent;box-shadow:none}}
+  @keyframes flashDown{0%{background:rgba(255,59,78,.20);box-shadow:inset 0 0 0 1px rgba(255,59,78,.6)}100%{background:transparent;box-shadow:none}}
+  .flash-up{animation:flashUp 1.1s ease-out}
+  .flash-down{animation:flashDown 1.1s ease-out}
+  .trade-row.fresh{animation:flashUp 1.4s ease-out}
+  .badge.stale{background:var(--amber);color:#1a1000;box-shadow:none}
   .nav-search-btn{display:none;width:44px;height:44px;flex:0 0 auto;place-items:center;border-radius:12px;
     border:1px solid rgba(43,255,136,.5);background:rgba(43,255,136,.10);color:var(--emerald);margin-left:auto}
 
@@ -200,6 +225,8 @@
     color:var(--ink);border-radius:99px;padding:8px 8px 8px 15px;font-weight:700;font-size:13.5px;min-height:40px;cursor:pointer;flex-wrap:wrap;justify-content:center;row-gap:6px;max-width:100%}
   .watch-chip:hover{border-color:rgba(255,176,46,.6)}
   .watch-chip .star{color:var(--amber)}
+  .watch-live{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+  .watch-live b{color:var(--ink);font-weight:600}
   .watch-chip .contract-addr{font-size:11px;padding:4px 7px}
   .watch-chip .copy-btn{min-height:32px;width:32px}
   .watch-chip .x{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--faint);font-size:15px;border:none;background:transparent;cursor:pointer;padding:0;min-height:26px}
@@ -747,8 +774,8 @@
 
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
-    .aurora i,.compact-hero h1 .grad,.hero-badge .dot,body.code-blue .edge-glow,.monitor.critical,
-    .monitor.shocked,.beats-empty .big-heart{animation:none}
+    .aurora i,.compact-hero h1 .grad,.hero-badge .dot,.live-toggle .live-dot,body.code-blue .edge-glow,.monitor.critical,
+    .monitor.shocked,.beats-empty .big-heart,.flash-up,.flash-down,.trade-row.fresh{animation:none}
     .view.active,.search-results.show,.beat{animation:none}
     .life-fill,.vote-opt .bar,.pulse-card .pc-fill,.gauge-needle,.fly-avatar{transition:none}
     .charge-overlay.charging .charge-fill,.monitor-state.loading .charge-fill{animation:none;width:70%}
@@ -782,6 +809,13 @@
       <a href="#create" data-view="create">Create</a>
       <a href="#beats" data-view="beats">Beats</a>
     </div>
+    <button type="button" class="live-toggle" id="liveToggle" aria-pressed="true"
+      aria-label="Live updates on — tap to pause" title="Live updates on — tap to pause">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span id="liveLabel">LIVE</span>
+      <span class="live-age" id="liveAge">connecting…</span>
+      <span class="live-icon" id="liveIcon" aria-hidden="true">❚❚</span>
+    </button>
     <a class="btn primary small nav-cta" href="#create">Create your coin</a>
   </div>
 </nav>
@@ -1035,7 +1069,7 @@
   <div class="report glass" id="reportCard" style="display:none">
     <div class="report-head">
       <span>Pulse report · live patient</span>
-      <span class="badge live">Live data</span>
+      <span class="badge live" id="reportBadge">Live data</span>
     </div>
     <div class="report-body">
       <p class="report-title" id="reportTitle">Daily check-up</p>
@@ -1073,7 +1107,7 @@
     </div>
     <p class="pos-status" id="posStatus" role="status" aria-live="polite"></p>
     <div class="pos-list" id="posList"></div>
-    <div class="pos-empty" id="posEmpty"><b>No positions logged yet.</b><br />Add one above and it will be tracked against live market cap every minute while this page is open.</div>
+    <div class="pos-empty" id="posEmpty"><b>No positions logged yet.</b><br />Add one above and it will be tracked against live market cap every 15 seconds while this page is open.</div>
     <p class="pos-foot">SAVED ON THIS DEVICE ONLY (BROWSER STORAGE) · CLEARING BROWSER DATA ERASES THEM · NOTHING IS SENT ANYWHERE · NOT FINANCIAL ADVICE</p>
   </div>
 </section>
@@ -1690,7 +1724,7 @@
       buys1h: txn("h1","buys"), sells1h: txn("h1","sells"),
       buys24h: txn("h24","buys"), sells24h: txn("h24","sells"),
       change5m: chg("m5"), change1h: chg("h1"), change6h: chg("h6"), change24h: chg("h24"),
-      pairCreatedAt: pair.pairCreatedAt || null
+      pairCreatedAt: pair.pairCreatedAt || null, fetchedAt: Date.now()
     };
   }
   function bestPair(pairs){
@@ -1710,6 +1744,176 @@
   var chart = { candles: [], hover: -1, W: 0, H: 0, available: false };
   var signal = { zone: null, score: 0 };
   var shocks = {};   // mint -> count, this tab only
+
+  /* ---------- real-time engine: one scheduler for every live feed ----------
+     Cadences (respecting public API rate limits):
+       monitor vitals 5s · live trades 8s · compare coin 10s ·
+       positions + watchlist alarm 15s · candles 20s · trends board 20s ·
+       Early Pulse radar 30s · Trap Check 120s.
+     Polling pauses when the tab is hidden or the user pauses LIVE, resumes
+     immediately (staggered) when visible again, and backs off exponentially
+     on errors / 429s. Last good data stays on screen, marked stale — the
+     page never invents numbers to fill a gap. */
+  function fetchJson(url){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
+    var opts = { headers: { "Accept": "application/json" } };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function(r){
+      if (timer) clearTimeout(timer);
+      if (!r.ok){
+        var err = new Error("HTTP " + r.status);
+        err.status = r.status;
+        var ra = r.headers && r.headers.get ? r.headers.get("Retry-After") : null;
+        if (ra && isFinite(parseInt(ra, 10))) err.retryAfterMs = parseInt(ra, 10) * 1000;
+        throw err;
+      }
+      return r.json();
+    }, function(e){
+      if (timer) clearTimeout(timer);
+      throw e;
+    });
+  }
+  var liveState = { enabled: true, lastSuccessAt: 0, lastErrorAt: 0, lastErrorTask: "" };
+  var liveTasks = {}, liveTaskOrder = 0;
+  function registerLiveTask(name, intervalMs, run, initialDelayMs, priority){
+    liveTasks[name] = {
+      name: name, interval: intervalMs, run: run, priority: priority || 5,
+      order: liveTaskOrder++, nextDue: Date.now() + (initialDelayMs || 0),
+      inFlight: null, failures: 0, lastSuccessAt: 0, lastErrorAt: 0
+    };
+  }
+  function scheduleLiveTask(name, delayMs, force){
+    var t = liveTasks[name];
+    if (!t) return;
+    var when = Date.now() + Math.max(0, delayMs || 0);
+    t.nextDue = force ? when : Math.min(t.nextDue, when);
+  }
+  function runLiveTask(t){
+    if (t.inFlight) return t.inFlight;
+    t.inFlight = Promise.resolve().then(t.run).then(function(){
+      t.failures = 0;
+      t.lastSuccessAt = Date.now();
+      liveState.lastSuccessAt = t.lastSuccessAt;
+      /* small jitter so feeds never re-synchronise into one burst */
+      t.nextDue = Date.now() + t.interval * (0.92 + Math.random() * 0.16);
+      return true;
+    }, function(err){
+      t.failures++;
+      t.lastErrorAt = Date.now();
+      liveState.lastErrorAt = t.lastErrorAt;
+      liveState.lastErrorTask = t.name;
+      var backoff = Math.max(t.interval, 5000 * Math.pow(2, t.failures - 1));
+      if (err && err.status === 429)
+        backoff = Math.max(backoff, (err.retryAfterMs || 30000) * Math.pow(1.6, t.failures - 1));
+      t.nextDue = Date.now() + Math.min(backoff, 180000) * (0.9 + Math.random() * 0.2);
+      return false;
+    }).then(function(ok){
+      t.inFlight = null;
+      renderLiveStatus();
+      return ok;
+    });
+    return t.inFlight;
+  }
+  function runLiveTaskNow(name){
+    var t = liveTasks[name];
+    if (!t) return Promise.resolve(false);
+    t.nextDue = Date.now();
+    return runLiveTask(t);
+  }
+  function liveTick(){
+    if (!liveState.enabled || document.hidden || !navigator.onLine) return;
+    var now = Date.now();
+    var due = Object.keys(liveTasks).map(function(k){ return liveTasks[k]; })
+      .filter(function(t){ return !t.inFlight && t.nextDue <= now; })
+      .sort(function(a, b){ return (a.priority - b.priority) || (a.nextDue - b.nextDue); });
+    /* start at most two feeds per tick — natural stagger, no request burst */
+    due.slice(0, 2).forEach(runLiveTask);
+  }
+  function resumeLiveFeeds(){
+    if (!liveState.enabled) return;
+    var now = Date.now(), i = 0;
+    Object.keys(liveTasks).map(function(k){ return liveTasks[k]; })
+      .sort(function(a, b){ return (a.priority - b.priority) || (a.order - b.order); })
+      .forEach(function(t){
+        if (t.nextDue <= now){ t.nextDue = now + i * 350; i++; }
+      });
+    liveTick();
+  }
+  function flashEl(el, dir){
+    if (!el || reduced || !dir) return;
+    el.classList.remove("flash-up", "flash-down");
+    void el.offsetWidth;
+    el.classList.add(dir > 0 ? "flash-up" : "flash-down");
+  }
+  function flashOnChange(el, prev, next){
+    if (prev == null || next == null || !isFinite(prev) || !isFinite(next) || prev === next) return;
+    flashEl(el, next > prev ? 1 : -1);
+  }
+  function renderLiveStatus(){
+    var btn = $("liveToggle");
+    if (!btn) return;
+    var now = Date.now();
+    var base = (currentView === "monitor" && cur.updatedAt)
+      ? cur.updatedAt.getTime() : liveState.lastSuccessAt;
+    var ageMs = base ? now - base : null;
+    var staleAfter = currentView === "monitor" ? 16000 : 50000;
+    var state, label;
+    if (!liveState.enabled){ state = "paused"; label = "PAUSED"; }
+    else if (!navigator.onLine){ state = "offline"; label = "OFFLINE"; }
+    else if (!base){ state = liveState.lastErrorAt ? "stale" : ""; label = liveState.lastErrorAt ? "RETRYING" : "LIVE"; }
+    else if (ageMs > staleAfter){ state = "stale"; label = "STALE"; }
+    else { state = ""; label = "LIVE"; }
+    btn.className = "live-toggle" + (state ? " " + state : "");
+    $("liveLabel").textContent = label;
+    $("liveAge").textContent = !base ? (liveState.lastErrorAt ? "no data yet" : "connecting…")
+      : "updated " + timeAgo(base);
+    $("liveIcon").textContent = liveState.enabled ? "❚❚" : "▶";
+    btn.setAttribute("aria-pressed", liveState.enabled ? "true" : "false");
+    var desc = liveState.enabled
+      ? "Live updates on — tap to pause. " + (base ? "Last update " + timeAgo(base) + "." : "Connecting…")
+      : "Live updates paused — tap to resume.";
+    btn.setAttribute("aria-label", desc);
+    btn.title = desc;
+    if (cur.updatedAt){
+      $("updatedAt").textContent = (liveState.enabled ? "Updated " : "Paused · updated ") +
+        timeAgo(cur.updatedAt.getTime()) + " · " + cur.updatedAt.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+      var badge = $("modeBadge");
+      if (!liveState.enabled){ badge.textContent = "Paused"; badge.className = "badge preview"; }
+      else if (now - cur.updatedAt.getTime() > 16000){ badge.textContent = "Stale data"; badge.className = "badge stale"; }
+      else { badge.textContent = "Live data"; badge.className = "badge live"; }
+      var rb = $("reportBadge");
+      if (rb){ rb.textContent = badge.textContent; rb.className = badge.className; }
+      $("signalUpdated").textContent = "UPDATED " + timeAgo(cur.updatedAt.getTime()).toUpperCase() +
+        (liveState.enabled ? " · REFRESHES EVERY 5S" : " · LIVE PAUSED");
+    }
+    document.querySelectorAll(".beat-pulse").forEach(function(el){
+      el.textContent = "♥ " + (cur.live ? pulse.bpm + " BPM" : "alive");
+    });
+    if (typeof updateBoardStatus === "function") updateBoardStatus();
+    if (typeof updateRadarStatus === "function") updateRadarStatus();
+  }
+  $("liveToggle").addEventListener("click", function(){
+    liveState.enabled = !liveState.enabled;
+    if (liveState.enabled){
+      /* restart everything now (staggered), except feeds in error backoff */
+      Object.keys(liveTasks).forEach(function(k){
+        var t = liveTasks[k];
+        if (!t.failures) t.nextDue = Math.min(t.nextDue, Date.now());
+      });
+      resumeLiveFeeds();
+      showToast("▶ Live updates resumed — everything refreshes in real time again.");
+    } else {
+      showToast("❚❚ Live paused — showing last good data.", true);
+    }
+    renderLiveStatus();
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) resumeLiveFeeds();
+    renderLiveStatus();
+  });
+  window.addEventListener("online", function(){ resumeLiveFeeds(); renderLiveStatus(); });
+  window.addEventListener("offline", renderLiveStatus);
 
   /* ---------- view router ---------- */
   var VIEWS = ["monitor", "trends", "create", "beats"];
@@ -1821,9 +2025,11 @@
     if (dead || trendPct < -1.5){ color = "#ff3b4e"; word = dead ? "NEAR FLATLINE" : "FALLING"; }
     else if (trendPct > 1.5){ color = "#2bff88"; word = "RISING"; }
     else { color = "#ffb02e"; word = "FLAT / CHOP"; }
+    var prevBpm = pulse.bpm;
     pulse = { bpm: Math.round(bpm), amp: amp, irregular: irregular, color: color,
               trendPct: trendPct, trendWord: word, rangePct: rangePct,
               regularity: Math.round((1 - irregular) * 100), dead: dead };
+    if (prevBpm) flashOnChange($("bpmNum").parentElement, prevBpm, pulse.bpm);
     var chip = $("trendChip");
     chip.textContent = (trendPct > 1.5 ? "▲ " : trendPct < -1.5 ? "▼ " : "● ") + word + " · " + fmtPct(trendPct) + " (1h chart)";
     chip.style.color = color;
@@ -2107,6 +2313,7 @@
   function renderSignal(){
     if (!cur.live) return;
     var s = computeSignal(cur.live);
+    var prevSigScore = signal.score, hadPrevSignal = !!signal.zone;
     signal = s;
     var z = ZONES[s.zone];
     var panel = $("signalPanel");
@@ -2114,6 +2321,7 @@
     $("signalZone").textContent = z.label;
     $("signalLine").innerHTML = z.line;
     $("signalScore").textContent = (s.score > 0 ? "+" : "") + s.score;
+    if (hadPrevSignal) flashOnChange($("signalScore"), prevSigScore, s.score);
     $("gaugeNeedle").style.left = ((s.score + 100) / 2) + "%";
     document.querySelectorAll("#gaugeLabels span").forEach(function(el){
       el.classList.toggle("on", el.getAttribute("data-zone") === s.zone);
@@ -2124,30 +2332,42 @@
         '<span class="sig-name">' + esc(r.name) + '</span>' +
         '<span class="sig-val">' + esc(r.value) + "</span></div>";
     }).join("");
-    $("signalUpdated").textContent = "UPDATED " + clockNow() + " · REFRESHES EVERY 20S";
+    $("signalUpdated").textContent = "UPDATED NOW · REFRESHES EVERY 5S";
   }
 
   /* ---------- monitor rendering ---------- */
   var missions = { raid:false, meme:false, holder:false };
   var rescueStreak = 0, wasCritical = false, streakCounted = false, lastStatus = "";
-  function statCard(label, num, sub, cls){
-    return '<div class="stat"><div class="s-label">' + esc(label) + '</div>' +
+  function statCard(key, label, num, sub, cls){
+    return '<div class="stat" data-stat="' + key + '"><div class="s-label">' + esc(label) + '</div>' +
       '<div class="s-num' + (cls ? " " + cls : "") + '">' + esc(num) + '</div>' +
       (sub ? '<div class="s-sub">' + esc(sub) + '</div>' : "") + "</div>";
   }
+  var prevStats = {}, prevStatsMint = "";
   function renderStats(){
     if (!cur.live) return;
     var d = cur.live, txns = d.buys24h + d.sells24h, html = "";
-    html += statCard("Price (live)", fmtPrice(d.priceUsd), fmtPct(d.change24h) + " in 24h",
+    var values = {
+      price: d.priceUsd, mcap: d.marketCap, liq: d.liquidity,
+      vol1h: d.volume1h, vol24h: d.volume24h,
+      buys: txns ? d.buys24h / txns : null
+    };
+    html += statCard("price", "Price (live)", fmtPrice(d.priceUsd), fmtPct(d.change24h) + " in 24h",
       d.change24h == null ? "" : (d.change24h >= 0 ? "up" : "down"));
-    html += statCard("Market cap", fmtUsd(d.marketCap), d.dexId ? "via " + d.dexId : "");
-    html += statCard("Liquidity", fmtUsd(d.liquidity), "real, on-chain");
-    html += statCard("Volume / 1h", fmtUsd(d.volume1h), fmtInt(d.buys1h + d.sells1h) + " trades");
-    html += statCard("Volume / 24h", fmtUsd(d.volume24h), fmtInt(txns) + " trades");
-    html += statCard("Buys · Sells / 24h", fmtInt(d.buys24h) + " · " + fmtInt(d.sells24h),
+    html += statCard("mcap", "Market cap", fmtUsd(d.marketCap), d.dexId ? "via " + d.dexId : "");
+    html += statCard("liq", "Liquidity", fmtUsd(d.liquidity), "real, on-chain");
+    html += statCard("vol1h", "Volume / 1h", fmtUsd(d.volume1h), fmtInt(d.buys1h + d.sells1h) + " trades");
+    html += statCard("vol24h", "Volume / 24h", fmtUsd(d.volume24h), fmtInt(txns) + " trades");
+    html += statCard("buys", "Buys · Sells / 24h", fmtInt(d.buys24h) + " · " + fmtInt(d.sells24h),
       txns ? Math.round(d.buys24h / txns * 100) + "% buys" : "",
       d.buys24h >= d.sells24h ? "up" : "down");
     $("statsGrid").innerHTML = html;
+    if (prevStatsMint === cur.mint){
+      Object.keys(values).forEach(function(k){
+        flashOnChange(document.querySelector('[data-stat="' + k + '"]'), prevStats[k], values[k]);
+      });
+    }
+    prevStats = values; prevStatsMint = cur.mint;
   }
   function renderReport(){
     if (!cur.live) return;
@@ -2277,10 +2497,10 @@
   }
 
   /* ---------- loading live coins ---------- */
-  var refreshTimer = null, candleTimer = null;
   function loadLiveData(d, opts){
     opts = opts || {};
     var sameCoin = cur.mint === d.mint && !!cur.live;
+    var prevLife = cur.lifeTarget;
     cur.live = d;
     cur.name = d.name; cur.ticker = d.ticker;
     cur.mint = d.mint; cur.pairAddress = d.pairAddress;
@@ -2289,8 +2509,18 @@
     cur.lifeTarget = lifeFromLive(d);
     if (opts.countUp) cur.life = sameCoin ? cur.life : 0;
     else if (!sameCoin) cur.life = cur.lifeTarget;
-    cur.updatedAt = new Date();
-    $("updatedAt").textContent = "Updated " + clockNow();
+    cur.updatedAt = new Date(d.fetchedAt || Date.now());
+    if (!sameCoin){
+      /* never show the previous coin's candles/trades under a new name */
+      chart.candles = []; chart.available = false; chart.hover = -1;
+      signal = { zone: null, score: 0 };
+      $("tradesList").innerHTML = '<div class="trades-note">Loading recent buys and sells from GeckoTerminal…</div>';
+      $("tradesBadge").textContent = "Live";
+      $("tradesBadge").className = "badge live";
+      $("chartEmpty").classList.remove("show");
+      $("chartBadge").textContent = "Live candles · GeckoTerminal";
+      $("chartBadge").className = "badge live";
+    }
     hideMonitorState();
     setIdentity();
     updatePulseParams();
@@ -2298,45 +2528,44 @@
     renderStats();
     renderReport();
     renderMonitor();
+    if (sameCoin) flashOnChange($("lifePct"), prevLife, cur.lifeTarget);
     updateShareText();
-    trapCheck(d);
     alarmCheck();
     compareSync();
-    if (opts.fetchCandles !== false) fetchLiveCandles(d);
-    if (opts.fetchTrades !== false) fetchTrades(d);
-    clearInterval(refreshTimer);
-    refreshTimer = setInterval(function(){
-      if (cur.live && cur.mint) refreshLive(cur.mint);
-    }, 20000);
-    clearInterval(candleTimer);
-    candleTimer = setInterval(function(){
-      if (cur.live){ fetchLiveCandles(cur.live); fetchTrades(cur.live); }
-    }, 60000);
+    renderLiveStatus();
+    if (!sameCoin){
+      /* stagger the new coin's feeds; vitals sooner if the snapshot is old */
+      var age = Date.now() - (d.fetchedAt || Date.now());
+      scheduleLiveTask("trades", 0, true);
+      scheduleLiveTask("candles", 600, true);
+      scheduleLiveTask("trap", 1200, true);
+      scheduleLiveTask("vitals", age > 4000 ? 1800 : 5000, true);
+      liveTick();
+    }
   }
   function refreshLive(mint){
-    fetch("https://api.dexscreener.com/latest/dex/tokens/" + encodeURIComponent(mint),
-      { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    if (!cur.live || cur.mint !== mint) return Promise.resolve();
+    return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + encodeURIComponent(mint))
       .then(function(data){
         if (!cur.live || cur.mint !== mint) return;
         var pair = bestPair((data && data.pairs) || []);
-        if (pair) loadLiveData(pairToData(pair), { fetchCandles: false, fetchTrades: false });
-      })
-      .catch(function(){ /* keep last good numbers; timestamp shows staleness */ });
+        if (!pair) throw new Error("no pairs");
+        loadLiveData(pairToData(pair), { fetchCandles: false, fetchTrades: false });
+      });
+    /* on error the scheduler backs off; last good numbers stay, marked stale */
   }
   function fetchLiveCandles(d){
-    if (!d.pairAddress){
+    if (!d || !d.pairAddress){
       chart.candles = []; chart.available = false;
       $("chartEmpty").classList.add("show");
       $("chartBadge").textContent = "Candles unavailable";
       $("chartBadge").className = "badge preview";
       drawCandles(); updatePulseParams(); renderSignal();
-      return;
+      return Promise.resolve();
     }
     var url = "https://api.geckoterminal.com/api/v2/networks/solana/pools/" +
       encodeURIComponent(d.pairAddress) + "/ohlcv/minute?aggregate=5&limit=60";
-    fetch(url, { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    return fetchJson(url)
       .then(function(data){
         if (!cur.live || cur.pairAddress !== d.pairAddress) return;
         var list = data && data.data && data.data.attributes && data.data.attributes.ohlcv_list;
@@ -2344,27 +2573,35 @@
         chart.candles = list.slice().reverse().map(function(row){
           return { o: row[1], h: row[2], l: row[3], c: row[4], v: row[5] || 0 };
         });
-        chart.available = true; chart.hover = -1;
+        chart.available = true;
+        if (chart.hover >= chart.candles.length) chart.hover = -1;
         $("chartEmpty").classList.remove("show");
         $("chartBadge").textContent = "Live candles · GeckoTerminal";
         $("chartBadge").className = "badge live";
-        $("chartCaption").textContent = "Real 5-minute OHLCV candles for this coin's main pool, from GeckoTerminal's public data. The ECG above is drawn from these same candles.";
+        $("chartBadge").title = "Candles refresh every 20s · last " + clockNow();
+        $("chartCaption").textContent = "Real 5-minute OHLCV candles for this coin's main pool, from GeckoTerminal's public data, refreshed every 20 seconds. The ECG above is drawn from these same candles.";
         sizeChart();
         updatePulseParams(); renderSignal(); renderMonitor(); renderReport();
       })
-      .catch(function(){
+      .catch(function(err){
         if (!cur.live || cur.pairAddress !== d.pairAddress) return;
-        chart.candles = []; chart.available = false;
-        $("chartEmpty").classList.add("show");
-        $("chartBadge").textContent = "Candles unavailable";
-        $("chartBadge").className = "badge preview";
-        drawCandles(); updatePulseParams(); renderSignal();
+        if (chart.candles.length){
+          /* keep last good candles, clearly marked stale */
+          $("chartBadge").textContent = "Stale candles · retrying";
+          $("chartBadge").className = "badge stale";
+          $("chartCaption").textContent = "GeckoTerminal didn't answer just now — showing the last good candles while this feed retries with backoff. Vitals above keep refreshing from DexScreener.";
+        } else {
+          chart.available = false;
+          $("chartEmpty").classList.add("show");
+          $("chartBadge").textContent = "Candles unavailable · retrying";
+          $("chartBadge").className = "badge preview";
+          drawCandles(); updatePulseParams(); renderSignal();
+        }
+        throw err;
       });
   }
   function connectMint(mint){
-    return fetch("https://api.dexscreener.com/latest/dex/tokens/" + encodeURIComponent(mint),
-      { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error("DexScreener " + r.status); return r.json(); })
+    return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + encodeURIComponent(mint))
       .then(function(data){
         var pair = bestPair((data && data.pairs) || []);
         if (!pair) return null;
@@ -2424,24 +2661,28 @@
   }
 
   /* ---------- live trades feed ---------- */
+  var seenTradeKeys = {}, seenTradeMint = "";
   function fetchTrades(d){
     var list = $("tradesList");
-    if (!d.pairAddress){
+    if (!d || !d.pairAddress){
       list.innerHTML = '<div class="trades-note">No pool address available for this coin, so the trades feed can\'t load. Everything else above is live.</div>';
       $("tradesBadge").textContent = "Unavailable";
       $("tradesBadge").className = "badge preview";
-      return;
+      return Promise.resolve();
     }
     var url = "https://api.geckoterminal.com/api/v2/networks/solana/pools/" +
       encodeURIComponent(d.pairAddress) + "/trades";
-    fetch(url, { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    return fetchJson(url)
       .then(function(data){
         if (!cur.live || cur.pairAddress !== d.pairAddress) return;
         var trades = (data && data.data) || [];
         if (!trades.length) throw new Error("empty");
+        if (seenTradeMint !== cur.mint){ seenTradeKeys = {}; seenTradeMint = cur.mint; }
+        var firstLoad = !Object.keys(seenTradeKeys).length;
+        var scrollTop = list.scrollTop;
         $("tradesBadge").textContent = "Live · GeckoTerminal";
         $("tradesBadge").className = "badge live";
+        $("tradesBadge").title = "Trades refresh every 8s · last " + clockNow();
         list.innerHTML = trades.slice(0, 14).map(function(t){
           var a = t.attributes || {};
           var buy = a.kind === "buy";
@@ -2449,7 +2690,10 @@
           var tokenAmt = parseFloat(buy ? a.to_token_amount : a.from_token_amount);
           var whale = isFinite(usd) && usd >= 1000;
           var ts = a.block_timestamp ? Date.parse(a.block_timestamp) : NaN;
-          return '<div class="trade-row' + (whale ? " whale" : "") + '">' +
+          var key = t.id || a.tx_hash || (a.block_timestamp + "|" + a.kind + "|" + a.volume_in_usd + "|" + (a.tx_from_address || ""));
+          var fresh = !firstLoad && !seenTradeKeys[key];
+          seenTradeKeys[key] = 1;
+          return '<div class="trade-row' + (whale ? " whale" : "") + (fresh ? " fresh" : "") + '">' +
             '<span class="trade-kind ' + (buy ? "buy" : "sell") + '">' + (buy ? "BUY" : "SELL") + "</span>" +
             '<span class="trade-main"><span class="trade-usd">' + fmtUsd(usd) + "</span>" +
             (whale ? ' <span class="whale-tag">WHALE</span>' : "") +
@@ -2458,13 +2702,21 @@
               (a.tx_from_address ? " · " + esc(truncAddr(a.tx_from_address)) : "") + "</span></span>" +
             '<span class="trade-time">' + (isFinite(ts) ? timeAgo(ts) : "") + "</span></div>";
         }).join("");
+        list.scrollTop = scrollTop;
+        list.dataset.loaded = "1";
       })
-      .catch(function(){
+      .catch(function(err){
         if (!cur.live || cur.pairAddress !== d.pairAddress) return;
-        $("tradesBadge").textContent = "Unavailable";
-        $("tradesBadge").className = "badge preview";
-        list.innerHTML = '<div class="trades-note">Couldn\'t load live trades from GeckoTerminal just now. ' +
-          'The pulse, signal and candles above are unaffected — this feed retries automatically every minute.</div>';
+        if (list.dataset.loaded && seenTradeMint === cur.mint){
+          $("tradesBadge").textContent = "Stale trades · retrying";
+          $("tradesBadge").className = "badge stale";
+        } else {
+          $("tradesBadge").textContent = "Unavailable · retrying";
+          $("tradesBadge").className = "badge preview";
+          list.innerHTML = '<div class="trades-note">Couldn\'t load live trades from GeckoTerminal just now. ' +
+            'The pulse, signal and candles above are unaffected — this feed retries automatically with backoff.</div>';
+        }
+        throw err;
       });
   }
 
@@ -2535,7 +2787,7 @@
   });
 
   /* ---------- watchlist (this tab only) ---------- */
-  var watchlist = [];
+  var watchlist = [], watchData = {};
   function isStarred(){
     return !!cur.mint && watchlist.some(function(w){ return w.mint === cur.mint; });
   }
@@ -2557,6 +2809,7 @@
       chip.innerHTML = '<span class="star">★</span>' + avatarHtml(w, "watch-avatar") +
         "<span>" + esc(w.name) +
         ' <span style="font-family:var(--mono);color:var(--cyan);font-size:12px">$' + esc(w.ticker) + "</span></span>" +
+        '<span class="watch-live" data-watch-live="' + esc(w.mint) + '"></span>' +
         contractHtml(w.mint, w.name, true, true) +
         '<button type="button" class="x" data-remove aria-label="Remove ' + esc(w.name) + ' from watchlist">×</button>';
       chip.querySelector("[data-remove]").addEventListener("click", function(e){
@@ -2572,6 +2825,17 @@
       });
       row.appendChild(chip);
     });
+    updateWatchLiveDom();
+  }
+  function updateWatchLiveDom(){
+    document.querySelectorAll("[data-watch-live]").forEach(function(el){
+      var d = watchData[el.getAttribute("data-watch-live")];
+      if (!d){ el.textContent = ""; return; }
+      var chg = d.change5m;
+      el.innerHTML = "<b>" + fmtUsd(d.marketCap) + "</b>" +
+        (chg == null ? "" : ' <span style="color:' + (chg >= 0 ? "#2bff88" : "#ff3b4e") + '">' +
+          fmtPct(chg) + " 5m</span>");
+    });
   }
   $("starBtn").addEventListener("click", function(){
     if (!cur.mint) return;
@@ -2579,10 +2843,12 @@
     else watchlist.push({ name: cur.name, ticker: cur.ticker, mint: cur.mint, image: cur.image || "" });
     renderWatchlist();
     updateStarBtn();
+    scheduleLiveTask("watchlist", 600);
   });
 
   /* ---------- live pulses leaderboard ---------- */
-  var boardCoins = [], boardLoadedOnce = false;
+  var boardCoins = [], boardLoadedOnce = false, boardNodes = {};
+  var boardLastSuccessAt = 0, boardErrorState = false;
   function sparkSvg(coin){
     var life = coin.life;
     var tx1h = coin.buys1h + coin.sells1h;
@@ -2602,61 +2868,87 @@
       '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ' +
       'style="filter:drop-shadow(0 0 5px ' + col + ')"/></svg>';
   }
+  function boardCardHtml(c, i){
+    var st = statusFor(c.life);
+    return '<span class="rank">#' + (i + 1) + "</span>" +
+      '<span class="pc-top">' + avatarHtml(c) +
+        '<span><span class="pc-name">' + esc(c.name) + '</span>' +
+        '<span class="pc-ticker" style="display:block">$' + esc(c.ticker) + "</span></span></span>" +
+      '<span class="pc-life"><span class="pc-score" style="color:' + st.color + '">' + c.life + "</span>" +
+        '<span><span class="pc-status" style="color:' + st.color + '">' + st.label + "</span>" +
+        '<span style="display:block;font-family:var(--mono);font-size:11px;color:var(--faint)">Life Score · ' +
+          fmtInt(c.buys1h + c.sells1h) + " trades/h</span></span></span>" +
+      '<span class="pc-bar"><span class="pc-fill" style="width:' + c.life +
+        "%;background:linear-gradient(90deg," + st.color + ",#22d3ee)\"></span></span>" +
+      sparkSvg(c) +
+      '<span class="pc-meta"><span>MCap <b>' + fmtUsd(c.marketCap) + "</b></span>" +
+        "<span>Vol 24h <b>" + fmtUsd(c.volume24h) + "</b></span>" +
+        '<span class="' + (c.change24h != null && c.change24h < 0 ? "down" : "up") + '">' +
+          fmtPct(c.change24h) + " 24h</span></span>" +
+      '<span class="pc-meta"><span>' + fmtInt(c.buys24h) + " buys · " + fmtInt(c.sells24h) + " sells</span>" +
+        "<span>Liq <b>" + fmtUsd(c.liquidity) + "</b></span></span>" +
+      '<span class="pc-contract">' + contractHtml(c.mint, c.name) + "</span>";
+  }
   function renderBoard(coins){
     var board = $("board");
-    board.innerHTML = "";
     coins = coins.slice().sort(function(a, b){ return b.life - a.life; });
+    var empty = board.querySelector(".board-empty");
+    if (empty) empty.remove();
+    var seen = {};
     coins.forEach(function(c, i){
-      var st = statusFor(c.life);
-      var card = document.createElement("div");
-      card.className = "pulse-card";
-      card.setAttribute("role", "button");
-      card.setAttribute("tabindex", "0");
+      seen[c.mint] = 1;
+      var card = boardNodes[c.mint];
+      if (!card){
+        card = document.createElement("div");
+        card.className = "pulse-card";
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        boardNodes[c.mint] = card;
+        bindActivate(card, function(){ if (card._coin) selectCoin(card._coin, card); });
+      }
+      var prev = card._values;
+      card._coin = c;
       card.setAttribute("aria-label", "Load " + c.name + " ($" + c.ticker + ") on the monitor");
-      card.innerHTML =
-        '<span class="rank">#' + (i + 1) + "</span>" +
-        '<span class="pc-top">' + avatarHtml(c) +
-          '<span><span class="pc-name">' + esc(c.name) + '</span>' +
-          '<span class="pc-ticker" style="display:block">$' + esc(c.ticker) + "</span></span></span>" +
-        '<span class="pc-life"><span class="pc-score" style="color:' + st.color + '">' + c.life + "</span>" +
-          '<span><span class="pc-status" style="color:' + st.color + '">' + st.label + "</span>" +
-          '<span style="display:block;font-family:var(--mono);font-size:11px;color:var(--faint)">Life Score · ' +
-            fmtInt(c.buys1h + c.sells1h) + " trades/h</span></span></span>" +
-        '<span class="pc-bar"><span class="pc-fill" style="width:' + c.life +
-          "%;background:linear-gradient(90deg," + st.color + ",#22d3ee)\"></span></span>" +
-        sparkSvg(c) +
-        '<span class="pc-meta"><span>MCap <b>' + fmtUsd(c.marketCap) + "</b></span>" +
-          "<span>Vol 24h <b>" + fmtUsd(c.volume24h) + "</b></span>" +
-          '<span class="' + (c.change24h != null && c.change24h < 0 ? "down" : "up") + '">' +
-            fmtPct(c.change24h) + " 24h</span></span>" +
-        '<span class="pc-meta"><span>' + fmtInt(c.buys24h) + " buys · " + fmtInt(c.sells24h) + " sells</span>" +
-          "<span>Liq <b>" + fmtUsd(c.liquidity) + "</b></span></span>" +
-        '<span class="pc-contract">' + contractHtml(c.mint, c.name) + "</span>";
-      bindActivate(card, function(){ selectCoin(c, card); });
-      board.appendChild(card);
+      var sig = [i, c.name, c.ticker, c.image, c.life, c.marketCap, c.volume24h,
+        c.change24h, c.buys24h, c.sells24h, c.liquidity, c.buys1h + c.sells1h].join("|");
+      if (card._sig !== sig){ card.innerHTML = boardCardHtml(c, i); card._sig = sig; }
+      board.appendChild(card); /* reorders in place — scroll position survives */
+      if (prev) flashOnChange(card, prev.mcap, c.marketCap);
+      card._values = { life: c.life, mcap: c.marketCap };
+    });
+    Object.keys(boardNodes).forEach(function(mint){
+      if (!seen[mint]){ boardNodes[mint].remove(); delete boardNodes[mint]; }
     });
   }
-  function boardError(){
-    if (boardCoins.length){
-      $("boardStatus").innerHTML = "DexScreener unreachable just now — showing last good pulses.<br />Retrying automatically.";
-      return;
+  function updateBoardStatus(){
+    var el = $("boardStatus");
+    if (!el || !boardLastSuccessAt) return;
+    if (boardErrorState && boardCoins.length){
+      el.innerHTML = "DexScreener unreachable just now — showing last good pulses · updated " +
+        timeAgo(boardLastSuccessAt) + ".<br />Retrying automatically with backoff.";
+    } else {
+      el.innerHTML = "<b>" + (liveState.enabled ? "LIVE" : "PAUSED") + "</b> · DexScreener trending · updated " +
+        timeAgo(boardLastSuccessAt) + "<br />" +
+        (liveState.enabled ? "auto-refreshes every 20s" : "live updates paused — tap LIVE to resume");
     }
+  }
+  function boardError(){
+    boardErrorState = true;
+    if (boardCoins.length){ updateBoardStatus(); return; }
     $("board").innerHTML =
       '<div class="board-empty glass"><b>Couldn\'t reach DexScreener.</b><br />' +
       "No live pulses to show — and we won't invent any. Check your connection, or search for a coin above." +
       '<br /><button type="button" class="btn primary" id="boardRetryBtn">Retry live data</button></div>';
-    $("boardStatus").innerHTML = "DexScreener unreachable.<br />Retrying automatically every 30s.";
+    $("boardStatus").innerHTML = "DexScreener unreachable.<br />Retrying automatically with backoff.";
     var btn = $("boardRetryBtn");
-    if (btn) btn.addEventListener("click", loadBoard);
+    if (btn) btn.addEventListener("click", function(){ runLiveTaskNow("board"); });
     if (!cur.live){
       showMonitorState("error", "No live data right now",
         "DexScreener is unreachable, so there's no real coin to put on the monitor — and this page never fakes one. Check your connection and retry; search may also work once the API responds.");
     }
   }
   function loadBoard(){
-    fetch("https://api.dexscreener.com/token-boosts/latest/v1",
-      { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    return fetchJson("https://api.dexscreener.com/token-boosts/latest/v1")
       .then(function(boosts){
         var seen = {}, mints = [], iconByMint = {};
         (boosts || []).forEach(function(b){
@@ -2668,9 +2960,7 @@
         });
         mints = mints.slice(0, 18);
         if (!mints.length) throw new Error("no solana boosts");
-        return fetch("https://api.dexscreener.com/latest/dex/tokens/" + mints.join(","),
-          { headers: { "Accept": "application/json" } })
-          .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+        return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + mints.join(","))
           .then(function(data){
             var byMint = {};
             ((data && data.pairs) || []).forEach(function(p){
@@ -2689,9 +2979,10 @@
             coins = coins.slice(0, 9);
             if (!coins.length) throw new Error("no usable pairs");
             boardCoins = coins;
+            boardLastSuccessAt = Date.now();
+            boardErrorState = false;
             renderBoard(coins);
-            $("boardStatus").innerHTML = "<b>LIVE</b> · DexScreener trending · updated " + clockNow() +
-              "<br />auto-refreshes every 30s";
+            updateBoardStatus();
             if (!cur.live){
               /* first load: put the liveliest real patient on the monitor */
               boardLoadedOnce = true;
@@ -2699,12 +2990,12 @@
             }
           });
       })
-      .catch(boardError);
+      .catch(function(err){ boardError(); throw err; });
   }
   $("monitorRetryBtn").addEventListener("click", function(){
     showMonitorState("loading", "Finding the strongest pulse…",
       "Reading live trending coins from DexScreener and putting the liveliest patient on the monitor.");
-    loadBoard();
+    runLiveTaskNow("board");
   });
 
   /* ---------- search (nav + monitor + trends, synced) ---------- */
@@ -2741,9 +3032,7 @@
       return;
     }
     showSearchNote(inst, "Searching DexScreener…");
-    fetch("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(q),
-      { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetchJson("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(q))
       .then(function(data){
         if (seq !== searchSeq) return;
         var byMint = {};
@@ -3102,13 +3391,20 @@
   });
 
   /* ---------- Trap Check (RugCheck anti-rug scan) ---------- */
-  var trapCache = {}, trapSeq = 0;
+  var trapCache = {}, trapSeq = 0, trapRenderedMint = "";
   function trapCell(label, num, cls, sub){
     return '<div class="trap-cell"><div class="tc-label">' + esc(label) + '</div>' +
       '<div class="tc-num' + (cls ? " " + cls : "") + '">' + esc(num) + '</div>' +
       (sub ? '<div class="tc-sub">' + esc(sub) + '</div>' : "") + "</div>";
   }
   function renderTrapError(mint){
+    if (trapRenderedMint === mint && trapCache[mint]){
+      /* keep the last good verdict on screen, clearly marked stale */
+      $("trapUpdated").textContent = "RUGCHECK UNREACHABLE · SHOWING LAST SCAN FROM " +
+        new Date(trapCache[mint].at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}) +
+        " · RETRYING WITH BACKOFF";
+      return;
+    }
     var panel = $("trapPanel");
     panel.style.setProperty("--trap", "#ffb02e");
     $("trapVerdict").textContent = "SCAN UNAVAILABLE";
@@ -3117,42 +3413,53 @@
     $("trapScore").textContent = "—";
     $("trapGrid").innerHTML = "";
     $("trapRisks").innerHTML = '<div><button type="button" class="btn small" id="trapRetryBtn">Retry Trap Check</button></div>';
-    $("trapUpdated").textContent = "RUGCHECK UNREACHABLE · " + clockNow();
+    $("trapUpdated").textContent = "RUGCHECK UNREACHABLE · " + clockNow() + " · RETRYING WITH BACKOFF";
     var btn = $("trapRetryBtn");
-    if (btn) btn.addEventListener("click", function(){ delete trapCache[mint]; trapCheck(cur.live, true); });
+    if (btn) btn.addEventListener("click", function(){ delete trapCache[mint]; runLiveTaskNow("trap"); });
   }
   function trapCheck(d, force){
-    if (!d || !d.mint) return;
+    if (!d || !d.mint) return Promise.resolve();
     var mint = d.mint;
     $("trapLink").href = "https://rugcheck.xyz/tokens/" + encodeURIComponent(mint);
     var cached = trapCache[mint];
-    if (!force && cached && Date.now() - cached.at < 5 * 60 * 1000){ renderTrap(cached.data, mint); return; }
-    var seq = ++trapSeq;
-    $("trapPanel").style.setProperty("--trap", "#ffb02e");
-    $("trapVerdict").textContent = "SCANNING…";
-    $("trapLine").textContent = "Checking mint/freeze authority, LP lock, holder concentration and known risk flags for $" + d.ticker + "…";
-    $("trapScore").textContent = "—";
-    $("trapGrid").innerHTML = ""; $("trapRisks").innerHTML = "";
-    $("trapUpdated").textContent = "SCANNING VIA RUGCHECK…";
-    function getJson(url){
-      return fetch(url, { headers: { "Accept": "application/json" } })
-        .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); });
+    if (!force && cached && Date.now() - cached.at < 110 * 1000){
+      renderTrap(cached.data, mint, cached.at);
+      return Promise.resolve();
     }
-    Promise.all([
-      getJson("https://api.rugcheck.xyz/v1/tokens/" + encodeURIComponent(mint) + "/report/summary").catch(function(){ return null; }),
-      getJson("https://api.rugcheck.xyz/v1/tokens/" + encodeURIComponent(mint) + "/report").catch(function(){ return null; })
+    var seq = ++trapSeq;
+    var silent = trapRenderedMint === mint && !!cached;
+    if (silent){
+      $("trapUpdated").textContent = "RESCANNING VIA RUGCHECK… · LAST SCAN " + timeAgo(cached.at).toUpperCase();
+    } else {
+      $("trapPanel").style.setProperty("--trap", "#ffb02e");
+      $("trapVerdict").textContent = "SCANNING…";
+      $("trapLine").textContent = "Checking mint/freeze authority, LP lock, holder concentration and known risk flags for $" + d.ticker + "…";
+      $("trapScore").textContent = "—";
+      $("trapGrid").innerHTML = ""; $("trapRisks").innerHTML = "";
+      $("trapUpdated").textContent = "SCANNING VIA RUGCHECK…";
+    }
+    function settle(url){
+      return fetchJson(url).then(
+        function(v){ return { value: v }; },
+        function(e){ return { error: e }; });
+    }
+    return Promise.all([
+      settle("https://api.rugcheck.xyz/v1/tokens/" + encodeURIComponent(mint) + "/report/summary"),
+      settle("https://api.rugcheck.xyz/v1/tokens/" + encodeURIComponent(mint) + "/report")
     ]).then(function(res){
       if (seq !== trapSeq || !cur.live || cur.mint !== mint) return;
-      var summary = res[0], report = res[1];
-      if (!summary && !report){ renderTrapError(mint); return; }
+      var summary = res[0].value || null, report = res[1].value || null;
+      if (!summary && !report){
+        renderTrapError(mint);
+        throw (res[0].error || res[1].error || new Error("rugcheck unreachable"));
+      }
       var data = { summary: summary || {}, report: report || {} };
       trapCache[mint] = { at: Date.now(), data: data };
-      renderTrap(data, mint);
-    }).catch(function(){
-      if (seq === trapSeq && cur.live && cur.mint === mint) renderTrapError(mint);
+      renderTrap(data, mint, trapCache[mint].at);
     });
   }
-  function renderTrap(data, mint){
+  function renderTrap(data, mint, scannedAt){
+    var prevTrapScore = trapRenderedMint === mint ? parseFloat($("trapScore").textContent) : null;
     var s = data.summary, r = data.report;
     var score = s.score_normalised != null ? s.score_normalised
       : (r.score_normalised != null ? r.score_normalised : (s.score != null ? s.score : r.score));
@@ -3227,11 +3534,17 @@
       $("trapRisks").innerHTML = '<div class="trap-risk"><span class="risk-dot" style="background:#2bff88;box-shadow:0 0 9px #2bff88"></span>' +
         "<span><b>No risk flags</b> in RugCheck's report for this coin.</span></div>";
     }
-    $("trapUpdated").textContent = "SCANNED " + clockNow() + " · REFRESHES WHEN THE COIN CHANGES";
+    trapRenderedMint = mint;
+    if (prevTrapScore != null && isFinite(prevTrapScore) && score != null)
+      flashOnChange($("trapScore"), prevTrapScore, Math.round(score));
+    $("trapUpdated").textContent = "SCANNED " +
+      new Date(scannedAt || Date.now()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}) +
+      " · RESCANS EVERY 2 MIN";
   }
 
   /* ---------- Early Pulse radar (strict presets, filter only) ---------- */
-  var radarCoins = [], radarPreset = "all", radarScanned = 0;
+  var radarCoins = [], radarPreset = "all", radarScanned = 0, radarNodes = {};
+  var radarLastSuccessAt = 0, radarErrorState = false;
   function ageText(ts){
     if (!ts) return "age unknown";
     var m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
@@ -3248,6 +3561,25 @@
       c.volume1h >= 10000 && c.change5m != null && c.change5m > 0 && c.buys1h > c.sells1h;
     return { early: !!early, small: !!small };
   }
+  function radarRowHtml(c){
+    var st = statusFor(c.life);
+    return avatarHtml(c) +
+      '<span class="radar-main"><span class="radar-name">' + esc(c.name) +
+        ' <span style="font-family:var(--mono);color:var(--cyan);font-size:12.5px">$' + esc(c.ticker) + "</span></span>" +
+        '<span class="radar-meta" style="display:block">' + esc(ageText(c.pairCreatedAt)) +
+        " · MCap <b>" + fmtUsd(c.marketCap) + "</b> · Liq <b>" + fmtUsd(c.liquidity) +
+        "</b> · Vol 1h <b>" + fmtUsd(c.volume1h) + '</b> · <b style="color:' +
+        (c.change5m >= 0 ? "#2bff88" : "#ff3b4e") + '">' + fmtPct(c.change5m) + " 5m</b> · " +
+        fmtInt(c.buys1h) + " buys / " + fmtInt(c.sells1h) + " sells 1h</span>" +
+        (c.mint ? '<span style="display:flex;margin-top:9px">' + contractHtml(c.mint, c.name, true) + "</span>" : "") +
+      "</span>" +
+      '<span class="radar-tags">' +
+        (c.presets.early ? '<span class="radar-tag early">Early Pulse ✓</span>' : "") +
+        (c.presets.small ? '<span class="radar-tag small">Small-cap ✓</span>' : "") +
+      "</span>" +
+      '<span class="radar-life"><span class="rl-num" style="color:' + st.color + '">' + c.life +
+        '</span><span class="rl-label" style="display:block">Life Score</span></span>';
+  }
   function renderRadar(){
     var list = $("radarList");
     var counts = { all: 0, early: 0, small: 0 };
@@ -3263,37 +3595,39 @@
       return radarPreset === "all" ? (c.presets.early || c.presets.small) : c.presets[radarPreset];
     }).sort(function(a, b){ return b.life - a.life; });
     if (!shown.length){
+      Object.keys(radarNodes).forEach(function(m){ radarNodes[m].remove(); delete radarNodes[m]; });
       list.innerHTML = '<div class="radar-empty"><b>Nothing passes right now.</b><br />' +
         "Scanned " + radarScanned + " live coins — none meet this preset's strict line at this moment. " +
-        "That's the filter doing its job: an empty radar beats a radar full of traps. It rescans every minute.</div>";
+        "That's the filter doing its job: an empty radar beats a radar full of traps. It rescans every 30 seconds.</div>";
       return;
     }
-    list.innerHTML = "";
+    var empty = list.querySelector(".radar-empty");
+    if (empty) empty.remove();
+    var seen = {};
     shown.forEach(function(c){
-      var st = statusFor(c.life);
-      var row = document.createElement("div");
-      row.className = "radar-row";
-      row.setAttribute("role", "button");
-      row.setAttribute("tabindex", "0");
+      seen[c.mint] = 1;
+      var row = radarNodes[c.mint];
+      if (!row){
+        row = document.createElement("div");
+        row.className = "radar-row";
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+        radarNodes[c.mint] = row;
+        bindActivate(row, function(){ if (row._coin) selectCoin(row._coin, row); });
+      }
+      var prev = row._values;
+      row._coin = c;
       row.setAttribute("aria-label", "Load " + c.name + " ($" + c.ticker + ") on the monitor");
-      row.innerHTML = avatarHtml(c) +
-        '<span class="radar-main"><span class="radar-name">' + esc(c.name) +
-          ' <span style="font-family:var(--mono);color:var(--cyan);font-size:12.5px">$' + esc(c.ticker) + "</span></span>" +
-          '<span class="radar-meta" style="display:block">' + esc(ageText(c.pairCreatedAt)) +
-          " · MCap <b>" + fmtUsd(c.marketCap) + "</b> · Liq <b>" + fmtUsd(c.liquidity) +
-          "</b> · Vol 1h <b>" + fmtUsd(c.volume1h) + '</b> · <b style="color:' +
-          (c.change5m >= 0 ? "#2bff88" : "#ff3b4e") + '">' + fmtPct(c.change5m) + " 5m</b> · " +
-          fmtInt(c.buys1h) + " buys / " + fmtInt(c.sells1h) + " sells 1h</span>" +
-          (c.mint ? '<span style="display:flex;margin-top:9px">' + contractHtml(c.mint, c.name, true) + "</span>" : "") +
-        "</span>" +
-        '<span class="radar-tags">' +
-          (c.presets.early ? '<span class="radar-tag early">Early Pulse ✓</span>' : "") +
-          (c.presets.small ? '<span class="radar-tag small">Small-cap ✓</span>' : "") +
-        "</span>" +
-        '<span class="radar-life"><span class="rl-num" style="color:' + st.color + '">' + c.life +
-          '</span><span class="rl-label" style="display:block">Life Score</span></span>';
-      bindActivate(row, function(){ selectCoin(c, row); });
-      list.appendChild(row);
+      var sig = [c.name, c.ticker, c.image, c.life, c.marketCap, c.liquidity, c.volume1h,
+        c.change5m, c.buys1h, c.sells1h, c.presets.early, c.presets.small,
+        ageText(c.pairCreatedAt)].join("|");
+      if (row._sig !== sig){ row.innerHTML = radarRowHtml(c); row._sig = sig; }
+      list.appendChild(row); /* reorder in place — preset + scroll survive */
+      if (prev) flashOnChange(row, prev.mcap, c.marketCap);
+      row._values = { life: c.life, mcap: c.marketCap };
+    });
+    Object.keys(radarNodes).forEach(function(mint){
+      if (!seen[mint]){ radarNodes[mint].remove(); delete radarNodes[mint]; }
     });
   }
   document.querySelectorAll("[data-preset]").forEach(function(btn){
@@ -3309,14 +3643,16 @@
     var chunks = [];
     for (var i = 0; i < mints.length; i += 30) chunks.push(mints.slice(i, i + 30));
     return Promise.all(chunks.map(function(chunk){
-      return fetch("https://api.dexscreener.com/latest/dex/tokens/" + chunk.join(","),
-        { headers: { "Accept": "application/json" } })
-        .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function(data){ return (data && data.pairs) || []; })
-        .catch(function(){ return []; });
-    })).then(function(all){
-      var pairs = [];
-      all.forEach(function(p){ pairs = pairs.concat(p); });
+      return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + chunk.join(","))
+        .then(function(data){ return { pairs: (data && data.pairs) || [] }; },
+              function(err){ return { pairs: [], error: err }; });
+    })).then(function(results){
+      var pairs = [], firstError = null;
+      results.forEach(function(r){
+        pairs = pairs.concat(r.pairs);
+        if (r.error && !firstError) firstError = r.error;
+      });
+      if (!pairs.length && firstError) throw firstError;
       return pairs;
     });
   }
@@ -3335,19 +3671,32 @@
       return d;
     });
   }
+  function updateRadarStatus(){
+    var el = $("radarStatus");
+    if (!el || !radarLastSuccessAt) return;
+    if (radarErrorState && radarCoins.length){
+      el.innerHTML = "DexScreener unreachable just now — showing last scan · updated " +
+        timeAgo(radarLastSuccessAt) + ".<br />Retrying automatically with backoff.";
+    } else {
+      el.innerHTML = "<b>" + (liveState.enabled ? "LIVE" : "PAUSED") + "</b> · scanned " + radarScanned +
+        " coins · updated " + timeAgo(radarLastSuccessAt) + "<br />" +
+        (liveState.enabled ? "rescans every 30s" : "live updates paused — tap LIVE to resume");
+    }
+  }
   function loadRadar(){
     var feeds = [
       "https://api.dexscreener.com/token-boosts/latest/v1",
       "https://api.dexscreener.com/token-profiles/latest/v1"
     ];
-    Promise.all(feeds.map(function(url){
-      return fetch(url, { headers: { "Accept": "application/json" } })
-        .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-        .catch(function(){ return []; });
+    return Promise.all(feeds.map(function(url){
+      return fetchJson(url).then(
+        function(v){ return { items: v || [] }; },
+        function(err){ return { items: [], error: err }; });
     })).then(function(results){
-      var seen = {}, mints = [], iconByMint = {};
-      results.forEach(function(items){
-        (items || []).forEach(function(b){
+      var seen = {}, mints = [], iconByMint = {}, firstError = null;
+      results.forEach(function(r){
+        if (r.error && !firstError) firstError = r.error;
+        (r.items || []).forEach(function(b){
           if (b.chainId === "solana" && b.tokenAddress && !seen[b.tokenAddress]){
             seen[b.tokenAddress] = 1; mints.push(b.tokenAddress);
             var icon = safeImgUrl(b.icon || b.imageUrl || b.image);
@@ -3356,25 +3705,28 @@
         });
       });
       mints = mints.slice(0, 60);
-      if (!mints.length) throw new Error("no mints");
+      if (!mints.length) throw (firstError || new Error("no mints"));
       return fetchTokenBatch(mints).then(function(pairs){
         var coins = pairsToCoins(pairs, iconByMint).filter(function(c){ return c.marketCap && c.liquidity; });
         if (!coins.length) throw new Error("no coins");
         coins.forEach(function(c){ c.presets = radarPresets(c); });
         radarCoins = coins;
         radarScanned = coins.length;
+        radarLastSuccessAt = Date.now();
+        radarErrorState = false;
         renderRadar();
-        $("radarStatus").innerHTML = "<b>LIVE</b> · scanned " + coins.length + " coins · " + clockNow() +
-          "<br />rescans every 60s";
+        updateRadarStatus();
       });
-    }).catch(function(){
+    }).catch(function(err){
+      radarErrorState = true;
       if (radarCoins.length){
-        $("radarStatus").innerHTML = "DexScreener unreachable just now — showing last scan.<br />Retrying automatically.";
-        return;
+        updateRadarStatus();
+      } else {
+        $("radarStatus").innerHTML = "DexScreener unreachable.<br />Retrying automatically with backoff.";
+        $("radarList").innerHTML = '<div class="radar-empty"><b>Couldn\'t reach DexScreener.</b><br />' +
+          "No scan, no invented coins. The radar retries automatically.</div>";
       }
-      $("radarStatus").innerHTML = "DexScreener unreachable.<br />Retrying automatically.";
-      $("radarList").innerHTML = '<div class="radar-empty"><b>Couldn\'t reach DexScreener.</b><br />' +
-        "No scan, no invented coins. The radar retries every minute.</div>";
+      throw err;
     });
   }
 
@@ -3448,6 +3800,7 @@
     line(compareCoin, "#22d3ee", 7);
     line(cur.live, "#2bff88", -7);
   }
+  var prevCompareMcap = null, prevCompareMint = "";
   function renderCompare(){
     if (!cur.live || !compareCoin) return;
     $("compareBody").classList.add("show");
@@ -3456,8 +3809,31 @@
       compareColHtml(compareCoin, "#22d3ee", "challenger");
     $("compareLegend").innerHTML =
       '<span style="color:#2bff88">— $' + esc(cur.ticker) + '</span> · <span style="color:#22d3ee">— $' +
-      esc(compareCoin.ticker) + "</span>";
+      esc(compareCoin.ticker) + "</span> · challenger updated " +
+      timeAgo(compareCoin.fetchedAt || Date.now()) + " · refreshes every 10s";
+    if (prevCompareMint === compareCoin.mint){
+      var cols = $("compareCols").querySelectorAll(".compare-col");
+      if (cols[1]) flashOnChange(cols[1], prevCompareMcap, compareCoin.marketCap);
+    }
+    prevCompareMcap = compareCoin.marketCap;
+    prevCompareMint = compareCoin.mint;
     requestAnimationFrame(drawCompareEcg);
+  }
+  function refreshCompare(){
+    if (!compareCoin) return Promise.resolve();
+    var mint = compareCoin.mint;
+    return connectMint(mint).then(function(d){
+      if (!compareCoin || compareCoin.mint !== mint) return;
+      if (!d) throw new Error("no pairs");
+      compareCoin = d;
+      setCompareStatus("");
+      renderCompare();
+      scheduleLiveTask("compare", 10000, true);
+    }).catch(function(err){
+      if (compareCoin && compareCoin.mint === mint)
+        setCompareStatus("Challenger refresh failed — showing last good numbers, retrying with backoff.");
+      throw err;
+    });
   }
   function compareSync(){
     $("compareCurName").textContent = cur.live ? "$" + cur.ticker : "this coin";
@@ -3496,9 +3872,7 @@
       });
       return;
     }
-    fetch("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(q),
-      { headers: { "Accept": "application/json" } })
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetchJson("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(q))
       .then(function(data){
         var coins = pairsToCoins((data && data.pairs) || [], {})
           .filter(function(c){ return !cur.live || c.mint !== cur.mint; })
@@ -3510,12 +3884,8 @@
       });
   });
   $("compareRefreshBtn").addEventListener("click", function(){
-    if (cur.mint) refreshLive(cur.mint);
-    if (compareCoin){
-      connectMint(compareCoin.mint).then(function(d){
-        if (d){ compareCoin = d; renderCompare(); }
-      }).catch(function(){ setCompareStatus("Refresh failed — showing last good numbers."); });
-    }
+    runLiveTaskNow("vitals");
+    if (compareCoin) runLiveTaskNow("compare");
   });
   $("compareSwapBtn").addEventListener("click", function(){
     if (compareCoin) selectCoin(compareCoin, $("comparePanel"));
@@ -3677,20 +4047,29 @@
       if (cur.live) alarmPrev[cur.mint] = alarmCategory(cur.live);
       watchlist.forEach(function(w){ alarmPrev[w.mint] = "ok"; });
       alarmBeep();
+      scheduleLiveTask("watchlist", 15000, true);
       showToast("🔔 Alarm on — sound + toast if the monitored or a watchlisted coin hits Code Blue or overheats, while this page stays open.", true);
     } else {
       showToast("Alarm off.");
     }
   });
-  setInterval(function(){
-    if (!alarmOn || !watchlist.length) return;
+  function refreshWatchlist(){
+    if (!watchlist.length) return Promise.resolve();
+    if (cur.live && watchlist.some(function(w){ return w.mint === cur.mint; })){
+      watchData[cur.mint] = cur.live;
+      updateWatchLiveDom();
+    }
     var mints = watchlist.map(function(w){ return w.mint; })
       .filter(function(m){ return !cur.live || m !== cur.mint; });
-    if (!mints.length) return;
-    fetchTokenBatch(mints).then(function(pairs){
-      pairsToCoins(pairs, {}).forEach(function(c){ alarmCheckCoin(c); });
-    }).catch(function(){});
-  }, 30000);
+    if (!mints.length) return Promise.resolve();
+    return fetchTokenBatch(mints).then(function(pairs){
+      pairsToCoins(pairs, {}).forEach(function(c){
+        watchData[c.mint] = c;
+        if (alarmOn) alarmCheckCoin(c);
+      });
+      updateWatchLiveDom();
+    });
+  }
 
   /* ---------- manual position tracker (this device only) ---------- */
   var POS_KEY = "proof-of-life-positions-v1";
@@ -3712,6 +4091,7 @@
     if (!mult || mult <= 0) return 0;
     return clamp((Math.log10(mult) + 1) / 2 * 100, 0, 100);
   }
+  var prevPosMc = {};
   function renderPositions(){
     var list = $("posList");
     $("posEmpty").style.display = positions.length ? "none" : "";
@@ -3767,12 +4147,15 @@
         }).catch(function(){ setPosStatus("Couldn't reach DexScreener just now."); });
       });
       list.appendChild(card);
+      var posKey = pos.mint + "|" + pos.addedAt;
+      if (prevPosMc[posKey] != null) flashOnChange(card, prevPosMc[posKey], pos.currentMc);
+      prevPosMc[posKey] = pos.currentMc;
     });
   }
   function refreshPositions(){
-    if (!positions.length) return;
+    if (!positions.length) return Promise.resolve();
     var mints = positions.map(function(p){ return p.mint; });
-    fetchTokenBatch(mints).then(function(pairs){
+    return fetchTokenBatch(mints).then(function(pairs){
       var coins = pairsToCoins(pairs, {});
       var byMint = {};
       coins.forEach(function(c){ byMint[c.mint] = c; });
@@ -3787,8 +4170,13 @@
           changed = true;
         }
       });
-      if (changed){ savePositions(); renderPositions(); }
-    }).catch(function(){ /* keep last good market caps; timestamps show staleness */ });
+      if (!changed) throw new Error("no position pairs");
+      savePositions(); renderPositions();
+    }).catch(function(err){
+      /* keep last good market caps; timestamps + this note show staleness */
+      setPosStatus("Live market-cap refresh failed — showing last good values, retrying with backoff.");
+      throw err;
+    });
   }
   $("posUseCurrentBtn").addEventListener("click", function(){
     if (!cur.live){ setPosStatus("No coin on the monitor yet — wait for live data first."); return; }
@@ -3799,9 +4187,11 @@
     $("posAmount").focus();
   });
   $("posRefreshBtn").addEventListener("click", function(){
+    if (!positions.length){ setPosStatus("No positions logged yet — add one above first."); return; }
     setPosStatus("Refreshing live market caps from DexScreener…");
-    refreshPositions();
-    setTimeout(function(){ setPosStatus(""); }, 1600);
+    runLiveTaskNow("positions").then(function(ok){
+      if (ok) setPosStatus("Market caps updated " + clockNow() + " · auto-refreshes every 15s.");
+    });
   });
   $("posForm").addEventListener("submit", function(e){
     e.preventDefault();
@@ -3848,12 +4238,28 @@
   renderMissions();
   renderWatchlist();
   renderPositions();
-  loadBoard();
-  loadRadar();
-  refreshPositions();
-  setInterval(loadBoard, 30000);
-  setInterval(loadRadar, 60000);
-  setInterval(refreshPositions, 60000);
+  /* every live feed on one staggered schedule — see cadence table above */
+  registerLiveTask("board",     20000, loadBoard, 0, 1);
+  registerLiveTask("vitals",     5000, function(){
+    return cur.live && cur.mint ? refreshLive(cur.mint) : Promise.resolve();
+  }, 5000, 1);
+  registerLiveTask("trades",     8000, function(){
+    return cur.live ? fetchTrades(cur.live) : Promise.resolve();
+  }, 8000, 2);
+  registerLiveTask("compare",   10000, refreshCompare, 10000, 3);
+  registerLiveTask("positions", 15000, refreshPositions, 3500, 3);
+  registerLiveTask("watchlist", 15000, refreshWatchlist, 15000, 4);
+  registerLiveTask("candles",   20000, function(){
+    return cur.live ? fetchLiveCandles(cur.live) : Promise.resolve();
+  }, 20000, 2);
+  registerLiveTask("radar",     30000, loadRadar, 2500, 4);
+  registerLiveTask("trap",     120000, function(){
+    return cur.live ? trapCheck(cur.live) : Promise.resolve();
+  }, 120000, 5);
+  renderLiveStatus();
+  liveTick();
+  setInterval(liveTick, 400);
+  setInterval(renderLiveStatus, 1000);
   requestAnimationFrame(frame);
 })();
 </script>
